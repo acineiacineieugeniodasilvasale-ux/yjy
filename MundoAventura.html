@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mundo Aventura</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1a0f;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;color:#eee}
+#app{width:640px}
+.screen{display:none}
+.screen.active{display:block}
+.panel{background:#1a2a1a;border:1px solid #3a5a3a;border-radius:12px;padding:2rem;max-width:400px;margin:0 auto}
+.panel-title{font-size:22px;font-weight:bold;color:#7fc47f;margin-bottom:4px}
+.panel-sub{font-size:13px;color:#888;margin-bottom:1.2rem}
+label{display:block;font-size:12px;color:#aaa;margin-bottom:5px;margin-top:12px;text-transform:uppercase;letter-spacing:.04em}
+input[type=text],input[type=password]{width:100%;height:38px;padding:0 12px;border:1px solid #3a5a3a;border-radius:8px;font-size:14px;background:#0f1a0f;color:#eee;outline:none}
+input:focus{border-color:#5a9a5a}
+.btn{display:block;width:100%;height:40px;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;margin-top:12px;border:none;background:#4a8a4a;color:#fff;transition:background .15s}
+.btn:hover{background:#5aaa5a}
+.btn-sec{background:#2a3a2a;color:#aaa;border:1px solid #3a5a3a}
+.btn-sec:hover{background:#3a4a3a;color:#eee}
+.btn-danger{background:#8a2a2a}
+.btn-danger:hover{background:#aa3a3a}
+.err{font-size:12px;color:#E24B4A;margin-top:8px;min-height:16px}
+.color-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.color-opt{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:border-color .15s}
+.color-opt.selected{border-color:#fff}
+canvas{display:block;border:2px solid #3a5a3a;border-radius:8px;background:#1a2a1a;width:100%}
+#hud{display:flex;align-items:center;justify-content:space-between;padding:8px 4px;margin-bottom:6px}
+#hud-name{font-size:14px;font-weight:bold;color:#7fc47f}
+#hud-score{font-size:13px;color:#aaa}
+#hud-hp{display:flex;gap:4px}
+.hp-block{width:18px;height:18px;border-radius:3px;background:#E24B4A}
+.hp-empty{background:#2a2a2a;border:1px solid #444}
+#controls-hint{font-size:11px;color:#555;text-align:center;margin-top:6px}
+#gameover{display:none;background:rgba(0,0,0,0.85);border-radius:8px;padding:2rem;text-align:center;margin-top:10px}
+#gameover h2{color:#fff;font-size:22px;margin-bottom:8px}
+#gameover p{color:#aaa;margin-bottom:16px}
+.logo{font-size:48px;text-align:center;margin-bottom:12px}
+.home-btns{margin-top:1.5rem}
+.badge{display:inline-block;background:#2a4a2a;border:1px solid #3a6a3a;border-radius:6px;padding:4px 10px;font-size:12px;color:#7fc47f;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TELA INICIAL -->
+<div class="screen active" id="s-home">
+  <div class="panel" style="text-align:center">
+    <div class="logo">&#127918;</div>
+    <div class="panel-title" style="text-align:center">Mundo Aventura</div>
+    <p class="panel-sub" style="text-align:center">Explore, colete moedas e derrote inimigos!</p>
+    <div class="home-btns">
+      <button class="btn" onclick="go('s-login')">&#9654; Entrar e Jogar</button>
+      <button class="btn btn-sec" onclick="go('s-register')" style="margin-top:8px">&#43; Criar Conta</button>
+    </div>
+    <div id="home-players" style="margin-top:1.5rem"></div>
+  </div>
+</div>
+
+<!-- CADASTRO -->
+<div class="screen" id="s-register">
+  <div class="panel">
+    <div class="panel-title">Criar Conta</div>
+    <p class="panel-sub">Cadastre seu jogador</p>
+    <label>Nome de usuário</label>
+    <input id="reg-user" type="text" placeholder="Ex: jogador123" maxlength="16">
+    <label>Senha</label>
+    <input id="reg-pass" type="password" placeholder="Mínimo 4 caracteres">
+    <label>Nome do personagem</label>
+    <input id="reg-char" type="text" placeholder="Ex: Dragon Slayer" maxlength="14">
+    <label>Cor do personagem</label>
+    <div class="color-grid" id="color-picker"></div>
+    <div class="err" id="reg-err"></div>
+    <button class="btn" onclick="doRegister()">Criar Conta e Jogar</button>
+    <button class="btn btn-sec" onclick="go('s-login')">Já tenho conta</button>
+    <button class="btn btn-sec" onclick="go('s-home')">&#8592; Voltar</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="screen" id="s-login">
+  <div class="panel">
+    <div class="panel-title">Entrar</div>
+    <p class="panel-sub">Acesse sua conta</p>
+    <label>Usuário</label>
+    <input id="log-user" type="text" placeholder="Seu nome de usuário">
+    <label>Senha</label>
+    <input id="log-pass" type="password" placeholder="Sua senha">
+    <div class="err" id="log-err"></div>
+    <button class="btn" onclick="doLogin()">&#9654; Entrar e Jogar</button>
+    <button class="btn btn-sec" onclick="go('s-register')">Criar conta</button>
+    <button class="btn btn-sec" onclick="go('s-home')">&#8592; Voltar</button>
+  </div>
+</div>
+
+<!-- JOGO -->
+<div class="screen" id="s-game">
+  <div id="hud">
+    <span id="hud-name">Jogador</span>
+    <div id="hud-hp"></div>
+    <span id="hud-score">Moedas: 0</span>
+  </div>
+  <canvas id="gc" width="640" height="400"></canvas>
+  <div id="controls-hint">&#8592;&#8594; / A D para mover &nbsp;|&nbsp; W / &#8593; / ESPACO para pular &nbsp;|&nbsp; Pule em cima dos inimigos!</div>
+  <div id="gameover">
+    <h2>&#128128; Game Over</h2>
+    <p id="go-msg"></p>
+    <button class="btn" style="max-width:220px;margin:0 auto 8px" onclick="restartGame()">&#9654; Jogar Novamente</button>
+    <button class="btn btn-sec" style="max-width:220px;margin:0 auto" onclick="go('s-home')">Sair para o Menu</button>
+  </div>
+  <div style="margin-top:8px;text-align:right">
+    <button class="btn btn-danger" style="width:auto;padding:0 16px;height:32px;font-size:12px;display:inline-block" onclick="go('s-home')">Sair</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const COLORS=['#E24B4A','#378ADD','#639922','#EF9F27','#D4537E','#7F77DD','#1D9E75','#D85A30','#ffffff','#ff88ff'];
+let selColor=COLORS[0];
+let currentUser=null;
+let raf=null;
+
+function buildColorPicker(){
+  const g=document.getElementById('color-picker');
+  g.innerHTML='';
+  COLORS.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='color-opt'+(c===selColor?' selected':'');
+    d.style.background=c;
+    d.onclick=()=>{selColor=c;document.querySelectorAll('.color-opt').forEach(x=>x.classList.remove('selected'));d.classList.add('selected')};
+    g.appendChild(d);
+  });
+}
+buildColorPicker();
+
+function go(id){
+  if(raf){cancelAnimationFrame(raf);raf=null;}
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='s-home')renderHome();
+  if(id==='s-game')startGame();
+}
+
+function getDB(){try{return JSON.parse(localStorage.getItem('mw2_db')||'{}')}catch(e){return{}}}
+function saveDB(db){localStorage.setItem('mw2_db',JSON.stringify(db))}
+
+async function hash(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+async function doRegister(){
+  const u=document.getElementById('reg-user').value.trim();
+  const p=document.getElementById('reg-pass').value;
+  const c=document.getElementById('reg-char').value.trim();
+  const err=document.getElementById('reg-err');
+  err.textContent='';
+  if(!u||!p||!c){err.textContent='Preencha todos os campos.';return}
+  if(u.length<3){err.textContent='Usuario: minimo 3 caracteres.';return}
+  if(p.length<4){err.textContent='Senha: minimo 4 caracteres.';return}
+  if(c.length<2){err.textContent='Nome do personagem muito curto.';return}
+  const db=getDB();
+  if(db[u]){err.textContent='Usuario ja existe.';return}
+  const h=await hash(p);
+  db[u]={pass:h,char:c,color:selColor,coins:0,highscore:0,level:1};
+  saveDB(db);
+  currentUser={...db[u],username:u};
+  go('s-game');
+}
+
+async function doLogin(){
+  const u=document.getElementById('log-user').value.trim();
+  const p=document.getElementById('log-pass').value;
+  const err=document.getElementById('log-err');
+  err.textContent='';
+  if(!u||!p){err.textContent='Preencha todos os campos.';return}
+  const db=getDB();
+  if(!db[u]){err.textContent='Usuario nao encontrado.';return}
+  const h=await hash(p);
+  if(db[u].pass!==h){err.textContent='Senha incorreta.';return}
+  currentUser={...db[u],username:u};
+  go('s-game');
+}
+
+function renderHome(){
+  const db=getDB();
+  const names=Object.keys(db);
+  const el=document.getElementById('home-players');
+  if(names.length===0){el.innerHTML='';return}
+  el.innerHTML='<div style="font-size:12px;color:#555;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Jogadores cadastrados</div>'+
+    names.map(n=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a3a2a">
+      <div style="width:32px;height:32px;border-radius:50%;background:${db[n].color};flex-shrink:0"></div>
+      <div>
+        <div style="font-size:14px;font-weight:bold;color:#eee">${db[n].char}</div>
+        <div style="font-size:11px;color:#666">@${n} &bull; Recorde: ${db[n].highscore} moedas</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── GAME ENGINE ──────────────────────────────────────────────────────────────
+const W=640,H=400;
+let player,platforms,coins,enemies,keys,score,gameActive,frameCount;
+
+function startGame(){
+  document.getElementById('gameover').style.display='none';
+  document.getElementById('hud-name').textContent=currentUser.char+' (@'+currentUser.username+')';
+  keys={};
+  initLevel();
+  if(raf)cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(loop);
+}
+
+function initLevel(){
+  score=0;frameCount=0;gameActive=true;
+
+  platforms=[
+    {x:0,   y:368, w:W,   h:32, c:'#3a5a2a'},
+    {x:80,  y:300, w:130, h:14, c:'#4a7a3a'},
+    {x:280, y:260, w:110, h:14, c:'#4a7a3a'},
+    {x:460, y:220, w:120, h:14, c:'#4a7a3a'},
+    {x:50,  y:220, w:90,  h:14, c:'#4a7a3a'},
+    {x:200, y:180, w:80,  h:14, c:'#5a8a4a'},
+    {x:370, y:150, w:100, h:14, c:'#5a8a4a'},
+    {x:530, y:120, w:90,  h:14, c:'#5a8a4a'},
+    {x:140, y:120, w:80,  h:14, c:'#5a8a4a'},
+    {x:310, y:90,  w:80,  h:14, c:'#6a9a5a'},
+    {x:30,  y:90,  w:70,  h:14, c:'#6a9a5a'},
+    {x:520, y:60,  w:100, h:14, c:'#6a9a5a'},
+  ];
+
+  coins=[];
+  [[120,278],[310,238],[490,198],[90,198],[230,158],[400,128],[555,98],[170,98],[340,68],[60,68],[580,38],[W/2,38]].forEach(([x,y])=>{
+    coins.push({x,y,r:8,col:false,bob:Math.random()*Math.PI*2});
+  });
+
+  enemies=[
+    {x:200,y:336,w:28,h:28,vx:1.5,dir:1,bounded:false},
+    {x:100,y:284,w:24,h:24,vx:1.2,dir:1,bounded:true,bx:80,bw:130},
+    {x:290,y:244,w:24,h:24,vx:1.0,dir:1,bounded:true,bx:280,bw:110},
+    {x:470,y:204,w:24,h:24,vx:1.3,dir:1,bounded:true,bx:460,bw:120},
+    {x:390,y:134,w:22,h:22,vx:1.1,dir:1,bounded:true,bx:370,bw:100},
+  ];
+
+  player={
+    x:40,y:320,w:26,h:34,
+    vx:0,vy:0,
+    onGround:false,
+    hp:3,inv:0,
+    color:currentUser.color
+  };
+  updateHUD();
+}
+
+document.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+
+function updateHUD(){
+  const hp=document.getElementById('hud-hp');
+  hp.innerHTML='';
+  for(let i=0;i<3;i++){
+    const b=document.createElement('div');
+    b.className='hp-block'+(i>=player.hp?' hp-empty':'');
+    hp.appendChild(b);
+  }
+  document.getElementById('hud-score').textContent='Moedas: '+score+' / '+coins.length;
+}
+
+function rr(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+
+function loop(){
+  if(!gameActive)return;
+  update();draw();frameCount++;
+  raf=requestAnimationFrame(loop);
+}
+
+function update(){
+  const spd=3.5;
+  player.vx=0;
+  if(keys['ArrowLeft']||keys['KeyA'])player.vx=-spd;
+  if(keys['ArrowRight']||keys['KeyD'])player.vx=spd;
+  if((keys['ArrowUp']||keys['KeyW']||keys['Space'])&&player.onGround){
+    player.vy=-11;player.onGround=false;
+  }
+
+  player.vy=Math.min(player.vy+0.5,14);
+  player.x+=player.vx;
+  player.y+=player.vy;
+  player.x=Math.max(0,Math.min(W-player.w,player.x));
+
+  player.onGround=false;
+  platforms.forEach(p=>{
+    if(rr(player,p)){
+      if(player.vy>=0&&player.y+player.h-player.vy<=p.y+6){
+        player.y=p.y-player.h;player.vy=0;player.onGround=true;
+      } else if(player.vy<0&&player.y>=p.y+p.h-4){
+        player.y=p.y+p.h;player.vy=1;
+      } else if(player.vx>0){player.x=p.x-player.w;}
+      else if(player.vx<0){player.x=p.x+p.w;}
+    }
+  });
+
+  if(player.y>H+50){player.hp=0;endGame();return;}
+
+  coins.forEach(c=>{
+    if(!c.col&&Math.hypot(player.x+13-c.x,player.y+17-c.y)<c.r+14){
+      c.col=true;score++;updateHUD();
+      if(coins.every(cn=>cn.col)){setTimeout(()=>winGame(),500);}
+    }
+  });
+
+  if(player.inv>0)player.inv--;
+
+  for(let i=enemies.length-1;i>=0;i--){
+    const e=enemies[i];
+    e.x+=e.vx*e.dir;
+    if(e.bounded){
+      if(e.x<e.bx||e.x+e.w>e.bx+e.bw)e.dir*=-1;
+    } else {
+      if(e.x<0||e.x>W-e.w)e.dir*=-1;
+    }
+    if(player.inv===0&&rr(player,e)){
+      if(player.vy>1&&player.y+player.h<e.y+e.h*0.6){
+        enemies.splice(i,1);score+=3;player.vy=-8;updateHUD();
+      } else {
+        player.hp--;player.inv=90;updateHUD();
+        if(player.hp<=0){endGame();return;}
+      }
+    }
+  }
+}
+
+function draw(){
+  const cv=document.getElementById('gc');
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#0d1a0d';ctx.fillRect(0,0,W,H);
+
+  // bg grid
+  ctx.fillStyle='#111f11';
+  for(let x=0;x<W;x+=48)for(let y=0;y<H;y+=48)if((x+y)%96===0)ctx.fillRect(x,y,48,48);
+
+  // stars
+  ctx.fillStyle='rgba(255,255,255,0.3)';
+  for(let i=0;i<30;i++){
+    const sx=(i*137)%W,sy=(i*89)%200;
+    ctx.fillRect(sx,sy,1,1);
+  }
+
+  // platforms
+  platforms.forEach(p=>{
+    ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.w,p.h);
+    ctx.fillStyle='#7fc47f';ctx.fillRect(p.x,p.y,p.w,3);
+    ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(p.x,p.y+p.h-3,p.w,3);
+  });
+
+  // coins
+  coins.forEach(cn=>{
+    if(!cn.col){
+      const bob=Math.sin(frameCount*0.06+cn.bob)*3;
+      ctx.fillStyle='#EF9F27';
+      ctx.beginPath();ctx.arc(cn.x,cn.y+bob,cn.r,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#FAC775';
+      ctx.beginPath();ctx.arc(cn.x-2,cn.y-2+bob,3,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#BA7517';ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(cn.x,cn.y+bob,cn.r,0,Math.PI*2);ctx.stroke();
+    }
+  });
+
+  // enemies
+  enemies.forEach(e=>{
+    ctx.fillStyle='#8a2222';ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.fillStyle='#E24B4A';ctx.fillRect(e.x+2,e.y+2,e.w-4,e.h-8);
+    ctx.fillStyle='#fff';ctx.fillRect(e.x+4,e.y+6,5,5);ctx.fillRect(e.x+e.w-9,e.y+6,5,5);
+    ctx.fillStyle='#000';ctx.fillRect(e.x+6,e.y+8,2,2);ctx.fillRect(e.x+e.w-8,e.y+8,2,2);
+    ctx.fillStyle='#ff4444';ctx.fillRect(e.x+5,e.y+17,e.w-10,3);
+    // horns
+    ctx.fillStyle='#ffaa00';
+    ctx.fillRect(e.x+4,e.y-4,4,5);
+    ctx.fillRect(e.x+e.w-8,e.y-4,4,5);
+  });
+
+  // player
+  const pl=player;
+  ctx.globalAlpha=(pl.inv>0&&Math.floor(pl.inv/7)%2===0)?0.25:1;
+  // body
+  ctx.fillStyle=pl.color;ctx.fillRect(pl.x,pl.y+10,pl.w,pl.h-10);
+  // head
+  ctx.fillStyle=pl.color;ctx.fillRect(pl.x+3,pl.y,pl.w-6,14);
+  // eyes
+  ctx.fillStyle='#fff';ctx.fillRect(pl.x+5,pl.y+3,6,5);ctx.fillRect(pl.x+pl.w-11,pl.y+3,6,5);
+  ctx.fillStyle='#111';ctx.fillRect(pl.x+7,pl.y+5,3,3);ctx.fillRect(pl.x+pl.w-10,pl.y+5,3,3);
+  // shoes
+  ctx.fillStyle='#333';ctx.fillRect(pl.x,pl.y+pl.h-6,pl.w/2+2,6);ctx.fillRect(pl.x+pl.w/2-2,pl.y+pl.h-6,pl.w/2+2,6);
+  ctx.globalAlpha=1;
+
+  // player name tag
+  ctx.fillStyle='rgba(0,0,0,0.5)';
+  const nm=currentUser.char;
+  ctx.font='bold 11px Arial';
+  const tw=ctx.measureText(nm).width;
+  ctx.fillRect(pl.x+pl.w/2-tw/2-3,pl.y-18,tw+6,14);
+  ctx.fillStyle='#7fc47f';
+  ctx.fillText(nm,pl.x+pl.w/2-tw/2,pl.y-7);
+
+  // win overlay
+  if(coins.length>0&&coins.every(c=>c.col)&&enemies.length===0){
+    ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#7fc47f';ctx.font='bold 36px Arial';ctx.textAlign='center';
+    ctx.fillText('VOCE VENCEU!',W/2,H/2-20);
+    ctx.fillStyle='#EF9F27';ctx.font='20px Arial';
+    ctx.fillText('Moedas: '+score,W/2,H/2+20);
+    ctx.textAlign='left';
+  }
+}
+
+function endGame(){
+  gameActive=false;
+  if(raf){cancelAnimationFrame(raf);raf=null;}
+  const db=getDB();
+  if(db[currentUser.username]){
+    if(score>db[currentUser.username].highscore)db[currentUser.username].highscore=score;
+    db[currentUser.username].coins=(db[currentUser.username].coins||0)+score;
+    saveDB(db);
+  }
+  document.getElementById('go-msg').textContent='Moedas coletadas: '+score+' | Seu recorde: '+(db[currentUser.username]?.highscore||0);
+  document.getElementById('gameover').style.display='block';
+}
+
+function winGame(){
+  endGame();
+  document.querySelector('#gameover h2').textContent='🏆 Voce Venceu!';
+}
+
+function restartGame(){
+  document.getElementById('gameover').style.display='none';
+  document.querySelector('#gameover h2').textContent='💀 Game Over';
+  initLevel();
+  if(raf)cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
